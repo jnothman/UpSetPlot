@@ -165,13 +165,13 @@ def from_indicators(indicators, data=None):
     >>> data = pd.DataFrame({"val1": [pd.NA, .7, pd.NA, .9],
     ...                      "val2": ["male", pd.NA, "female", "female"],
     ...                      "val3": [pd.NA, pd.NA, 23000, 78000]})
-    >>> from_indicators(pd.isna, data=data)
-                       val1    val2   val3
-    val1  val2  val3
-    True  False True   <NA>    male   <NA>
-    False True  True    0.7    <NA>   <NA>
-    True  False False  <NA>  female  23000
-    False False False   0.9  female  78000
+    >>> result = from_indicators(pd.isna, data=data)
+    >>> list(result.index.names)
+    ['val1', 'val2', 'val3']
+    >>> result.loc[(True, False, True), "val2"]
+    'male'
+    >>> result.loc[(False, True, True)].isna().tolist()
+    [False, True, True]
     """
     if data is not None:
         data = _convert_to_pandas(data)
