@@ -51,7 +51,13 @@ def _aggregate_data(df, subset_size, sum_over):
                 "provided."
             )
 
-    gb = df.groupby(level=list(range(df.index.nlevels)), sort=False)
+    # Group by temporary unique level names: integer category names
+    # such as 2 are ambiguous with level positions in groupby(level=...),
+    # which would silently aggregate over the wrong categories.
+    level_names = [f"__upset_level_{i}" for i in range(df.index.nlevels)]
+    grouped = df.copy(deep=False)
+    grouped.index = df.index.set_names(level_names)
+    gb = grouped.groupby(level=level_names, sort=False)
     if sum_over is False:
         aggregated = gb.size()
         aggregated.name = "size"
@@ -59,6 +65,7 @@ def _aggregate_data(df, subset_size, sum_over):
         aggregated = gb[sum_over].sum()
     else:
         raise ValueError("Unsupported value for sum_over: %r" % sum_over)
+    aggregated.index = aggregated.index.set_names(df.index.names)
 
     if aggregated.name == "_value":
         aggregated.name = input_name

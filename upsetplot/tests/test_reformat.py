@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal, assert_series_equal
 
-from upsetplot import generate_counts, generate_samples, query
+from upsetplot import from_contents, generate_counts, generate_samples, query
 
 # `query` is mostly tested through plotting tests, especially tests of
 # `_process_data` which cover sort_by, sort_categories_by, subset_size
@@ -45,3 +45,24 @@ def test_mece_queries(data, param_set):
     combined_sizes = pd.concat([results.subset_sizes for results in all_results])
     combined_sizes.sort_index(inplace=True)
     assert_series_equal(unfiltered_results.subset_sizes.sort_index(), combined_sizes)
+
+
+def test_integer_category_names():
+    # Category name 2 must not be confused with level position 2
+    # when aggregating subset sizes.
+    data = from_contents(
+        {
+            2: {"a", "b", "c"},
+            10: {"d", "e"},
+            20: {"d", "e"},
+        }
+    )
+    expected = pd.Series(
+        [3, 2],
+        index=pd.MultiIndex.from_tuples(
+            [(True, False, False), (False, True, True)],
+            names=[2, 10, 20],
+        ),
+        name="size",
+    )
+    assert_series_equal(query(data).subset_sizes, expected)
